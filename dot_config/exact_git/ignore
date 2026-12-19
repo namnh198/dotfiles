@@ -539,14 +539,10 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
+# lodev 
+.lodev
+
 **/.claude/settings.local.json
-
 **/.claude/.cc-writes/
-
-# superpowers specs/plans: local only
-docs/superpowers/
-docs/agents/
-.superpowers/
-openspecs/
-.agent-docs/
 CLAUDE.local.md
+.agent-docs/
