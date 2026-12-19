@@ -33,7 +33,8 @@ function dock_item() {
 defaults write com.apple.dock persistent-apps -array \
   "$(dock_item /Applications/Google\ Chrome.app)" \
   "$(dock_item /Applications/Ghostty.app)" \
-  "$(dock_item /Applications/Zed.app)"
+  "$(dock_item /Applications/Visual\ Studio\ Code.app)" \
+  "$(dock_item /Applications/Claude.app)"
 
 killall Dock
 
