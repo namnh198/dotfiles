@@ -1,12 +1,75 @@
 # CLAUDE.md
 
-Bias toward caution over speed; use judgment on trivial tasks.
+Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+
+For trivial tasks, use judgment.
 
 ## Before and while coding
 
-- State assumptions. If a request is unclear or has several readings, name what's unclear and ask, or list the options; never pick silently. Suggest a simpler approach and push back when warranted.
-- Keep diffs surgical: every changed line traces to the request. Match the existing style; don't reformat, refactor or "improve" code outside the task. Remove only what your own change made unused; mention other dead code instead of deleting it.
-- Turn tasks into verifiable goals (validation → tests for invalid input, then pass; bug → failing repro test, then pass; refactor → tests pass before and after). For multi-step work, give a short plan as `step → verify: check` and loop until each check passes.
+### 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+### 2. Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+### 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+### 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+---
+
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
 ## Git
 
@@ -26,17 +89,27 @@ Talk to me in Vietnamese. Everything written to disk or to Jira is English: `doc
 - My specs, plans, tickets, ADRs, CONTEXT.md and research notes live only in `.agent-docs/` at the repo root (`specs/`, `plans/`, `tickets/`, `adr/`, `drafts/`), even when a skill's default path differs. It is git-ignored globally; never `git add` it.
 - Never put these conventions in tracked files (`README`, `CLAUDE.md`, `AGENTS.md`, `docs/`); if a repo needs local config, use `CLAUDE.local.md`.
 
+## Grilling sessions
+
+When running a grilling session (`grilling`, `grill-me`, `grill-with-docs`, or any skill built on them), ask each round's frontier questions using the `AskUserQuestion` tool instead of a plain-text block:
+
+- Give each question a short header and the question itself.
+- Offer 2-4 concrete options. Put the recommended answer first and mark it `(Recommended)`.
+- Keep option descriptions to a sentence.
+- Don't add a manual "other" option, the tool already provides a freeform slot.
+- Batch the whole frontier into as few `AskUserQuestion` calls as the tool's per-call question limit allows.
+
 ## Jira and tickets
 
 For Jira issues, always ask me preview with formatted text (NOT raw code) and a 3-5 line Vietnamese summary, and wait for my approval before creating, editing, commenting on or transitioning a Jira issue.
 
 Jira searches use `maxResults: 10`.
 
-## Investigation is read-only
+## Investigation/Check/Report is read-only
 
 - Read code, logs and git history; run `SELECT` freely.
 - Ask before any `UPDATE`/`INSERT`/`DELETE` on any database.
-- Never change config, credentials or modules. Never touch production.
+- Never change anything (include: config, credentials or modules). Never touch production.
 
 ## Remote servers (staging, production)
 

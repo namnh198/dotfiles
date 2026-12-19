@@ -48,7 +48,7 @@
       "Bash(lodev start*)"
     ]
   },
-  "model": "opus",
+  "model": "sonnet",
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false,
     "ponytail@ponytail": true,
@@ -91,5 +91,6 @@
   "theme": "auto",
   "editorMode": "normal",
   "preferredNotifChannel": "auto",
+  "switchModelsOnFlag": true,
   "agentPushNotifEnabled": true
 }
