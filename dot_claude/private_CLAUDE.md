@@ -119,11 +119,11 @@ Never connect to them (`ssh`, `scp`, `sftp`), not even read-only; I run those ch
 
 Unless I explicitly override this, never run these on the host; run them in the project's containers: `php`, `composer`, `bin/magento`, `artisan`, `wp`, `n98-magerun2`, `vendor/bin/{phpunit,phpcs,phpstan}`, `npm`/`pnpm`/`yarn`/`node` (host packages won't match the Linux container), `mysql`/`mariadb`/`mysqldump`.
 
-- Project info: `.lodev/config.yaml` (`name`, `type`, `services`, `working_dir`, default `/app`); `lodev describe` prints URLs, services, DB name and credentials.
-- Running? `docker ps`: web `lodev-<name>-web`; shared `lodev-{mysql,mariadb,redis,opensearch,mailpit}`. Not running → ask before `lodev start`.
+- Project info: `lodev describe --json` (name, type, php, user, URLs; per service: `status`, `image`, `user`, `password`, `database`); `lodev config --json` for the effective config (`working_dir`, `services`...). Parse them with `jq`, never scrape the table output.
+- Running? `services[] | select(.name=="web") | .status` from `lodev describe --json`; anything but `running` → ask before `lodev start`.
 - Preferred, from the project folder: `lodev exec <cmd>` or shortcuts `lodev <php|composer|npm|node|pnpm|yarn|grunt|artisan|wp|magento|n98> …` (`lodev magento x` = `php bin/magento x`). They run as the project user in `working_dir`.
-- Raw `docker exec` only when lodev can't. Its default is root in `/` (leaves root-owned files), so pass both: get them with `docker exec lodev-<name>-web printenv LODEV_USER LODEV_WORKDIR`, then `docker exec -i -u <user> -w <workdir> lodev-<name>-web <cmd>`.
-- Database: MySQL (`lodev-mysql`, client `mysql`) or MariaDB (`lodev-mariadb`, client `mariadb`) per `services`. Root password `root` (also `$MYSQL_ROOT_PASSWORD`/`$MARIADB_ROOT_PASSWORD`), e.g. `docker exec -i lodev-mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW DATABASES;"'`. DB name is usually the project name with `-`→`_`, sometimes `<name>_staging`; the app config (`.env`, `app/etc/env.php`, `wp-config.php`) is the truth; unsure → ask.
+- Raw `docker exec` only when lodev can't. Its default is root in `/` (leaves root-owned files), so pass `-u <user> -w <working_dir>` from the JSON above: `docker exec -i -u <user> -w <workdir> lodev-<name>-web <cmd>`.
+- Database: engine and credentials from the `mysql`/`mariadb` entry in `services` (`lodev-mysql` + client `mysql`, or `lodev-mariadb` + client `mariadb`); its `database` is lodev's guess. Root password `root` (also `$MYSQL_ROOT_PASSWORD`/`$MARIADB_ROOT_PASSWORD`), e.g. `docker exec -i lodev-mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SHOW DATABASES;"'`. DB name is usually the project name with `-`→`_`, sometimes `<name>_staging`; the app config (`.env`, `app/etc/env.php`, `wp-config.php`) is the truth; unsure → ask.
 - Dumps: `lodev db-export`, `lodev db-import -f dump.sql`; run `lodev snapshot create` before anything risky.
 
 ## Local tools
