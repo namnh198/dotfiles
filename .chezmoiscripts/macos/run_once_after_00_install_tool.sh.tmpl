@@ -1,6 +1,9 @@
 {{ if eq .chezmoi.os "darwin" -}}
 #!/bin/bash
 
+# reload zsh
+exec zsh
+
 # install mise tool
 mise install
 
@@ -12,9 +15,6 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 # install lodev
 curl -fsSL https://raw.githubusercontent.com/namnh198/lodev/main/install.sh | PREFIX="$HOME/.local" sh
-
-# reload zsh
-exec zsh
 
 # install fsh theme
 fast-theme XDG:catppuccin-mocha
