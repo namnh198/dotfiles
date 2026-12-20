@@ -56,6 +56,17 @@ _cache_eval() {
   source "$cache"
 }
 
+# Completion files belong in fpath, not source-ed: they call `compdef`, which
+# only exists after compinit (which runs later, in the turbo block).
+_cache_completion() {
+  local name=$1; shift
+  local bin=${commands[$1]:-$1}
+  local out="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions/_$name"
+  if [[ ! -s $out || $bin -nt $out ]]; then
+    mkdir -p "${out:h}"
+    "$@" >| "$out" 2>/dev/null
+  fi
+}
 if [[ -f "/opt/homebrew/bin/brew" ]]; then
   # macOS (Apple Silicon)
   _cache_eval brew-shellenv /opt/homebrew/bin/brew shellenv
@@ -131,6 +142,7 @@ zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcach
 _cache_eval zoxide zoxide init zsh --cmd cd
 _cache_eval mise   mise activate zsh
 _cache_eval fzf    fzf --zsh
+_cache_completion docker docker completion zsh
 
 bindkey -e
 bindkey '^[[A' history-search-backward
