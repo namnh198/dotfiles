@@ -12,10 +12,9 @@ For trivial tasks, use judgment.
 
 Before implementing:
 
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
+- State your assumptions explicitly.
+- If multiple interpretations would lead to different results, present them and ask which I mean.
 - If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
 
 ### 2. Simplicity First
 
@@ -65,12 +64,6 @@ For multi-step tasks, state a brief plan:
 3. [Step] → verify: [check]
 ```
 
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
-
----
-
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
-
 ## Git
 
 - Never use `--force` or `--amend`. If a force push seems needed, ask me; I run it myself.
@@ -86,7 +79,8 @@ Talk to me in Vietnamese. Everything written to disk or to Jira is English: `doc
 
 ## Personal docs (never committed)
 
-- My specs, plans, tickets, ADRs, CONTEXT.md and research notes live only in `.agent-docs/` at the repo root (`specs/`, `plans/`, `tickets/`, `adr/`, `drafts/`), even when a skill's default path differs. It is git-ignored globally; never `git add` it.
+- My specs, plans, tickets, ADRs, GLOSSARY.md and research notes live only in `.agent-docs/` at the repo root (`specs/`, `plans/`, `tickets/`, `adr/`, `drafts/`), even when a skill's default path differs. It is git-ignored globally; never `git add` it.
+- Specs and tickets in `.agent-docs/` carry a `Status:` line; keep it true. When a ticket is finished and verified, set it to `resolved`. When a spec's last open ticket closes, or a spec without tickets is implemented, set the spec to `done`, even if a skill says not to modify the parent. `done`, `resolved` and `wontfix` are closed: don't pick them up again unless I ask.
 - Never put these conventions in tracked files (`README`, `CLAUDE.md`, `AGENTS.md`, `docs/`); if a repo needs local config, use `CLAUDE.local.md`.
 
 ## Grilling sessions
