@@ -41,12 +41,12 @@ running_apps_placement=right
 # Search aliases (apps + System Settings). Format: alias_<keyword>=Term1|Term2|Term3
 alias_note=Notion|Obsidian|Notes|Apple Notes|Bear|Logseq
 alias_code=Visual Studio Code|VSCode|Cursor|Windsurf|IntelliJ IDEA|PyCharm|WebStorm|Neovim|Xcode|Zed
-alias_term=Terminal|iTerm|iTerm2|Ghostty|WezTerm|Alacritty|Kitty|Warp
+alias_term=Terminal|iTerm|iTerm2|Ghostty|WezTerm|Alacritty|Kitty|Warp|Rex
 alias_te=Ghostty|Wezterm|Terminal
 alias_chat=Slack|Discord|Telegram|Messages
 alias_music=Spotify|Apple Music|Music
 alias_brow=Safari|Arc|Google Chrome|Chrome|Firefox|Brave|Dia|Ardia
-alias_ai=Claude
+alias_ai=Claude|Rex
 ignored_patterns_sample=
 clipboard_history_limit=10
 
