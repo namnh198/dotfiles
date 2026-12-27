@@ -1,14 +1,20 @@
 #!/usr/bin/env zsh
 
+# ===========================================================================
+# 1. Environment
+# ===========================================================================
 export XDG_CONFIG_HOME="${HOME}/.config"
 export XDG_DATA_HOME="${HOME}/.local/share"
 export XDG_STATE_HOME="${HOME}/.local/state"
+
 export EDITOR="nvim"
 export VISUAL="nvim"
-export GOPATH="${XDG_DATA_HOME:-${HOME}/.local/share}/go"
-export BAT_THEME="Catppuccin Mocha"
+export GOPATH="${XDG_DATA_HOME}/go"
 export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
 export CLAUDE_CODE_AUTO_COMPACT_WINDOW=600000
+
+# Colors
+export BAT_THEME="Catppuccin Mocha"
 export LS_COLORS="rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:\
 *.tar=01;31:*.zip=01;31:*.7z=01;31:*.rar=01;31:*.gz=01;31:\
 *.txt=00;37:*.md=01;38;5;156:\
@@ -20,11 +26,18 @@ export LS_COLORS="rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;
 *rc=01;38;5;147:*_profile=01;38;5;147:*_history=00;38;5;245:*.DS_Store=00;38;5;245:*.zcompdump*=00;38;5;245:\
 *.sh=01;38;5;147:*.bash=01;38;5;147:*.zsh=01;38;5;147:*.fish=01;38;5;147:*.alias=01;38;5;147:\
 *.gitignore=00;38;5;245:.git=01;38;5;203:Dockerfile=01;38;5;111:docker-compose.yml=01;38;5;215:"
+
+# fzf
 export FZF_TMUX=true
 export FZF_CTRL_T_COMMAND="fd --type f --hidden"
 export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :500 {}'"
-export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always --group-directories-first {} | head -200'"
 export FZF_ALT_C_COMMAND="fd --type d"
+export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always --group-directories-first {} | head -200'"
+
+# ===========================================================================
+# 2. Shell options & history
+# ===========================================================================
+setopt GLOB_DOTS
 
 HISTSIZE=50000
 SAVEHIST=$HISTSIZE
@@ -35,19 +48,23 @@ setopt hist_ignore_all_dups
 setopt hist_save_no_dups
 setopt hist_ignore_dups
 setopt hist_find_no_dups
-setopt GLOB_DOTS
 
-
+# ===========================================================================
+# 3. Cache helpers
+# ===========================================================================
 # Cache the output of slow `tool init`-style commands and source the cached
-# (and zcompiled) copy. Regenerated automatically when the binary is updated.
-#   _cache_eval <name> <command> [args...]
+# (and zcompiled) copy. Regenerated when the binary's real path, its mtime or
+# the arguments change. Skipped when the tool is not installed.
+# Reset everything: rm -rf ~/.cache/zsh/*.zsh* && exec zsh
 _cache_eval() {
   local name=$1; shift
   local bin=${commands[$1]:-$1}
-  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/${name}.zsh"
+  [[ -x $bin ]] || return 0
+  local key="${bin:A} ${*:2}"
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/${name}-${key//[^A-Za-z0-9._-]/_}.zsh"
   if [[ ! -s $cache || $bin -nt $cache ]]; then
     mkdir -p "${cache:h}"
-    "$@" >| "$cache" 2>/dev/null
+    "$@" >| "$cache" 2>/dev/null || { rm -f "$cache"; return 1; }
     zcompile "$cache"
   fi
   source "$cache"
@@ -58,27 +75,45 @@ _cache_eval() {
 _cache_completion() {
   local name=$1; shift
   local bin=${commands[$1]:-$1}
-  local out="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions/_$name"
+  [[ -x $bin ]] || return 0
+  local out="${XDG_DATA_HOME}/zsh/site-functions/_$name"
   if [[ ! -s $out || $bin -nt $out ]]; then
     mkdir -p "${out:h}"
-    "$@" >| "$out" 2>/dev/null
+    "$@" >| "$out" 2>/dev/null || { rm -f "$out"; return 1; }
+    # `compinit -C` ignores new files until the dump is rebuilt
+    rm -f "${ZDOTDIR:-$HOME}"/.zcompdump*(N)
   fi
 }
+
+# ===========================================================================
+# 4. PATH & FPATH (before anything that looks up a tool)
+# ===========================================================================
+# Homebrew, macOS (Apple Silicon)
 if [[ -f "/opt/homebrew/bin/brew" ]]; then
-  # macOS (Apple Silicon)
   _cache_eval brew-shellenv /opt/homebrew/bin/brew shellenv
 fi
 
-if [[ -d "${XDG_DATA_HOME:-${HOME}/.local/share}/zsh/site-functions" ]]; then
-  FPATH="${XDG_DATA_HOME:-${HOME}/.local/share}/zsh/site-functions:${FPATH}"
+# After brew, so personal binaries take precedence over Homebrew's
+if [[ -d "$HOME/.local/bin" ]]; then
+  export PATH="$HOME/.local/bin:$PATH"
 fi
 
-# ---------------------------------------------------------------------------
-# zinit
-# ---------------------------------------------------------------------------
-ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+# atuin's PTY proxy (output capture) restarts the shell inside itself, so start
+# it here, before the slow parts, instead of letting `atuin init` do it later.
+# Remove this line if you turn output capture off.
+_cache_eval atuin-pty atuin pty-proxy init zsh
+
+mkdir -p "${XDG_DATA_HOME}/zsh/site-functions"
+FPATH="${XDG_DATA_HOME}/zsh/site-functions:${FPATH}"
+
+# ===========================================================================
+# 5. zinit, prompt & plugins
+# ===========================================================================
+ZINIT_HOME="${XDG_DATA_HOME}/zinit/zinit.git"
+if [[ ! -d "$ZINIT_HOME/.git" ]]; then
+  mkdir -p "${ZINIT_HOME:h}"
+  git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
+fi
 source "${ZINIT_HOME}/zinit.zsh"
 
 # Fast compinit: -C skips the fpath security scan + dump regeneration.
@@ -95,16 +130,18 @@ zinit ice as"command" from"gh-r" \
   atpull"%atclone" src"init.zsh"
 zinit light starship/starship
 
-# Turbo block. Order matters:
+# Turbo block: runs after the first prompt, i.e. after this whole file.
+# Order matters:
 #   1. completion sources (add to fpath)
 #   2. compinit (atinit of fzf-tab) + replay of queued compdefs
+#      + zoxide's `cd` completion, which needs compdef
 #   3. fzf-tab (after compinit, before widget-wrapping plugins)
 #   4. autosuggestions, then syntax highlighting (last)
 zinit light-mode wait lucid for \
   blockf atpull'zinit creinstall -q .' \
     zsh-users/zsh-completions \
     wbingli/zsh-claudecode-completion \
-  atinit"zicompinit; zicdreplay" \
+  atinit"zicompinit; zicdreplay; (( \$+functions[__zoxide_z_complete] )) && compdef __zoxide_z_complete cd" \
     Aloxaf/fzf-tab \
   atload"_zsh_autosuggest_start" \
     zsh-users/zsh-autosuggestions \
@@ -115,57 +152,77 @@ zinit light-mode wait lucid for \
   OMZP::command-not-found \
   https://raw.githubusercontent.com/catppuccin/fzf/refs/heads/main/themes/catppuccin-fzf-mocha.sh
 
-# ---------------------------------------------------------------------------
-# Completion styles
-# ---------------------------------------------------------------------------
-zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
-zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-zstyle ':completion:*' menu no
-zstyle ':completion:*:git-checkout:*' sort false
-zstyle ':completion:*:descriptions' format '[%d]'
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --all --group-directories-first $realpath'
-zstyle ':fzf-tab:complete:text-editors:*' fzf-preview 'bat --color=always $realpath'
-zstyle ':fzf-tab:complete:cd:*' popup-pad 50 0
-zstyle ':fzf-tab:*' popup-min-size 50 8
-zstyle ':fzf-tab:*' fzf-flags --color=fg:1,fg+:2 --bind=tab:accept
-zstyle ':fzf-tab:*' use-fzf-default-opts yes
-zstyle ':fzf-tab:*' switch-group '<' '>'
-zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+# ===========================================================================
+# 6. Completion
+# ===========================================================================
+_cache_completion docker docker completion zsh
 
 zstyle ':completion:*' use-cache yes
 zstyle ':completion:*' cache-path "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompcache"
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' menu no
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*:git-checkout:*' sort false
 
-# Cached tool init (saves ~50-150ms of forks per shell start)
-_cache_eval zoxide zoxide init zsh --cmd cd
-_cache_eval mise   mise activate zsh
-_cache_eval fzf    fzf --zsh
-_cache_completion docker docker completion zsh
+# fzf-tab
+zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup
+zstyle ':fzf-tab:*' fzf-flags --color=fg:1,fg+:2 --bind=tab:accept
+zstyle ':fzf-tab:*' use-fzf-default-opts yes
+zstyle ':fzf-tab:*' switch-group '<' '>'
+zstyle ':fzf-tab:*' popup-min-size 50 8
+zstyle ':fzf-tab:complete:cd:*' popup-pad 50 0
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --all --group-directories-first $realpath'
+zstyle ':fzf-tab:complete:text-editors:*' fzf-preview 'bat --color=always $realpath'
 
+# ===========================================================================
+# 7. Key bindings & tool init
+# ===========================================================================
+# Select vi mode first, so the tools below bind into the right keymap
 bindkey -v
-bindkey '^[[A' history-search-backward
+
+# mise: not cached, its output depends on the current PATH. Runs first so
+# tools it manages are visible to the lines below.
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
+
+_cache_eval zoxide zoxide init zsh --cmd cd
+_cache_eval fzf    fzf --zsh
+# After fzf, so Ctrl-R belongs to atuin. Also binds the up arrow.
+_cache_eval atuin  atuin init zsh
+
+# Personal bindings last, so they win (don't bind '^[[A' here: atuin owns it)
 bindkey '^p' history-search-backward
 bindkey '^[[B' history-search-forward
 bindkey '^n' history-search-forward
 bindkey '^[w' kill-region
 
-# ---------------------------------------------------------------------------
-# Aliases & functions (moved from .zprofile so they load in every interactive
-# shell, including non-login shells like tmux panes, without double-sourcing)
-# ---------------------------------------------------------------------------
+# ===========================================================================
+# 8. Aliases
+# ===========================================================================
+# (kept here rather than in .zprofile so they load in every interactive shell,
+# including non-login shells like tmux panes)
 alias c='clear'
-alias g='git'
-alias tm='tmux'
-alias lz='lazygit'
-alias chez='chezmoi'
 alias ..='cd ..'
+alias g='git'
+alias lz='lazygit'
+alias tm='tmux'
+alias chez='chezmoi'
+
+# Editor
+alias vi='nvim'
+alias vim='nvim'
+alias vimdiff='nvim -d'
+
+# eza
 alias eza='eza --icons=always --color=always --group-directories-first --header'
 alias la='eza -a'
 alias ll='eza -la'
 alias lt='eza --tree'
-alias vimdiff='nvim -d'
-alias vim='nvim'
-alias vi='nvim'
 
+# ===========================================================================
+# 9. Functions
+# ===========================================================================
+# Open (or switch to) a tmux session named after the argument or current dir
 ide() {
   local session="${1:-${PWD:t}}"
 
@@ -187,16 +244,3 @@ ide() {
     fi
   fi
 }
-
-if [[ -d "$HOME/.local/bin" ]]; then
-  export PATH="$HOME/.local/bin:$PATH"
-fi
-
-autoload -Uz add-zsh-hook
-_check_tty() {
-  if stty -a | grep -qE -- '-(opost|onlcr)'; then
-    stty sane
-    print -r -- "⚠ Terminal is broken after: $(fc -ln -1)"
-  fi
-}
-add-zsh-hook precmd _check_tty
