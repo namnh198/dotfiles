@@ -68,7 +68,7 @@ For multi-step tasks, state a brief plan:
 
 - Never use `--force` or `--amend`. If a force push seems needed, ask me; I run it myself.
 - Throwaway scripts, fixtures and probe files go in the session scratchpad, never in the repo.
-- Every commit runs a global gitleaks pre-commit hook (`core.hooksPath=~/.config/git/hooks`). Never bypass it (`--no-verify`, `-n`, a repo-level `core.hooksPath`), edit it or remove it.
+- Never bypass it (`--no-verify`, `-n`, a repo-level `core.hooksPath`), edit it or remove it.
 - If gitleaks blocks a commit: report its `RuleID` and `File`, never the secret; move the value to an env var or a git-ignored `.env`; commit again. Suspected false positive → ask before adding `gitleaks:allow` or a `.gitleaksignore` entry.
 - Never add a `Co-Authored-By` trailer or `<noreply@anthropic.com>` to git commit messages.
 - Commit message: short and meaningful, one subject line saying what changed and why; add a body only when the subject cannot carry it.
@@ -80,7 +80,6 @@ Talk to me in Vietnamese. Everything written to disk or to Jira is English: `doc
 ## Personal docs (never committed)
 
 - My specs, plans, tickets, ADRs, GLOSSARY.md and research notes live only in `.agent-docs/` at the repo root (`specs/`, `plans/`, `tickets/`, `adr/`, `drafts/`), even when a skill's default path differs. It is git-ignored globally; never `git add` it.
-- Specs and tickets in `.agent-docs/` carry a `Status:` line; keep it true. When a ticket is finished and verified, set it to `resolved`. When a spec's last open ticket closes, or a spec without tickets is implemented, set the spec to `done`, even if a skill says not to modify the parent. `done`, `resolved` and `wontfix` are closed: don't pick them up again unless I ask.
 - Never put these conventions in tracked files (`README`, `CLAUDE.md`, `AGENTS.md`, `docs/`); if a repo needs local config, use `CLAUDE.local.md`.
 
 ## Grilling sessions
@@ -107,7 +106,8 @@ Jira searches use `maxResults: 10`.
 
 ## Remote servers (staging, production)
 
-Never connect to them (`ssh`, `scp`, `sftp`), not even read-only; I run those checks myself. When one is needed, give me the exact commands, using `grep`/`find`/`tail`/`awk` (no `rg`/`fd` there), and wait for my output; Make sure never has the keys, tokens, sftp informations on those.
+- Never connect to them (`ssh`, `scp`, `sftp`), not even read-only; I run those checks myself. When one is needed, give me the exact commands, using `grep`/`find`/`tail`/`awk` (no `rg`/`fd` there), and wait for my output;
+- Never put keys, tokens or SFTP details in those commands.
 
 ## lodev projects (folder contains `.lodev/config.yaml`)
 

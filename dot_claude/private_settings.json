@@ -50,12 +50,12 @@
   },
   "model": "opus",
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": false,
+    "superpowers@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "code-review@claude-plugins-official": true,
     "cc-plugin-you-should-know@builtin": true,
     "mattpocock-skills@synced": false,
-    "mattpocock-skills@claude-plugins-official": true
+    "mattpocock-skills@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
     "ponytail": {
@@ -92,5 +92,18 @@
   "editorMode": "normal",
   "preferredNotifChannel": "auto",
   "switchModelsOnFlag": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
 }
