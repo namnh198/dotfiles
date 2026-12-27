@@ -7,7 +7,7 @@ command_timeout = 1500
 follow_symlinks = false
 
 [character]
-vicmd_symbol = "[N] >>>"
+vimcmd_symbol = '[\[N\] >>>](bold green)'
 error_symbol = "[✗](bold red)"
 success_symbol = "[➜](bold green)"
 
