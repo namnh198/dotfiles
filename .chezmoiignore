@@ -18,3 +18,9 @@
 
 # zed
 .config/zed/prompts
+
+# atuin data & log
+.atuin/data
+.atuin/data/**
+.atuin/logs
+.atuin/logs/**
