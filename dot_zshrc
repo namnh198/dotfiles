@@ -37,9 +37,6 @@ setopt hist_ignore_dups
 setopt hist_find_no_dups
 setopt GLOB_DOTS
 
-if [[ -d "$HOME/.local/bin" ]]; then
-  export PATH="$HOME/.local/bin:$PATH"
-fi
 
 # Cache the output of slow `tool init`-style commands and source the cached
 # (and zcompiled) copy. Regenerated automatically when the binary is updated.
@@ -190,3 +187,10 @@ ide() {
     fi
   fi
 }
+
+if [[ -d "$HOME/.local/bin" ]]; then
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+if [[ -n "$REX_BIN_DIR" ]]; then
+  export PATH="$REX_BIN_DIR:$PATH"
+fi
