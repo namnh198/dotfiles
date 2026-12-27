@@ -141,7 +141,7 @@ _cache_eval mise   mise activate zsh
 _cache_eval fzf    fzf --zsh
 _cache_completion docker docker completion zsh
 
-bindkey -e
+bindkey -v
 bindkey '^[[A' history-search-backward
 bindkey '^p' history-search-backward
 bindkey '^[[B' history-search-forward
@@ -191,6 +191,12 @@ ide() {
 if [[ -d "$HOME/.local/bin" ]]; then
   export PATH="$HOME/.local/bin:$PATH"
 fi
-if [[ -n "$REX_BIN_DIR" ]]; then
-  export PATH="$REX_BIN_DIR:$PATH"
-fi
+
+autoload -Uz add-zsh-hook
+_check_tty() {
+  if stty -a | grep -qE -- '-(opost|onlcr)'; then
+    stty sane
+    print -r -- "⚠ Terminal is broken after: $(fc -ln -1)"
+  fi
+}
+add-zsh-hook precmd _check_tty

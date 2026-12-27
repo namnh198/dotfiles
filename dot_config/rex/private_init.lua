@@ -159,3 +159,6 @@ for key, d in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
     return true
   end)
 end
+
+-- From Ghostty: ctrl+shift+m (Ghostty: toggle_maximize; Rex: full screen)
+rex.bind("ctrl+shift+m", "client.window.fullscreen.toggle")
