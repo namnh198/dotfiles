@@ -4,6 +4,11 @@ return {
     name = "catppuccin",
     priority = 1000,
     opts = {
+      flavor = "auto",
+      background = {
+        light = "latte",
+        dark = "mocha",
+      },
       no_italic = true,
       transparent_background = true,
       float = {
@@ -41,7 +46,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "catppuccin-mocha",
+      colorscheme = "catppuccin-nvim",
     },
   },
 }
