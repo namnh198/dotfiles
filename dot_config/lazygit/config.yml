@@ -1,8 +1,14 @@
 git:
+  log:
+    wholeGraphBranches: all
   diffRenderers:
     - colorArg: always
       command: delta --paging=never --hunk-header-style=omit
+  branchLogs:
+    - customLogCommand: git log --graph --color=always --decorate --date=relative --pretty=medium {{branchName}} --
+      wrapLines: false
 gui:
+  separateStagedAndUnstagedFiles: false
   theme:
     activeBorderColor:
       - "#89b4fa"
