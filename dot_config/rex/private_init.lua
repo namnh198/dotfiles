@@ -39,7 +39,7 @@ bind("\\", "pane.split", { direction = "right" })
 bind("-", "pane.split", { direction = "down" })
 bind("x", "pane.close")
 bind("e", "pane.close_others")          -- kill-pane -a
-bind("m", "pane.zoom")
+bind("shift+m", "pane.zoom")
 bind("z", "pane.zoom")
 bind("shift+1", "pane.move_to_new_tab") -- !
 for _, d in ipairs({ "left", "down", "up", "right" }) do
@@ -162,3 +162,96 @@ end
 
 -- From Ghostty: ctrl+shift+m (Ghostty: toggle_maximize; Rex: full screen)
 rex.bind("ctrl+shift+m", "client.window.fullscreen.toggle")
+
+-- prefix + m: minimize the focused floating pane, or restore a minimized one
+-- (an fzf picker appears when several are hidden).
+-- From github.com/omerxx/dotfiles (rex/init.lua)
+local function tmux_window(ctx)
+  local view = assert(rex.session.view{ session_id = ctx.session_id })
+  for _, window in ipairs(view.windows or {}) do
+    if not ctx.block_id and window.window_id == view.active_window_id then return window end
+    for _, layer in ipairs(window.layers or {}) do
+      for _, block in ipairs(layer.blocks or {}) do
+        if block.block_id == ctx.block_id then return window end
+      end
+    end
+  end
+  error("The source pane is no longer in a tab")
+end
+
+local function tmux_popup(ctx, window, label, command)
+  return assert(rex.session.new_layer{
+    session_id = ctx.session_id,
+    window_id = window.window_id,
+    bounds = { 0.1, 0.1, 0.8, 0.8 },
+    focus = true,
+    layout = rex.layout.block{
+      flavor = "com.superlogical.terminal.shell",
+      label = label,
+      options = { command = command, exit = { on_completion = true } },
+    },
+  })
+end
+
+rex.action{
+  name = "tmux_restore_float",
+  title = "Restore Floating Pane",
+  args = { layer_id = "string" },
+  run = function(ctx, args)
+    return assert(rex.call("session.set_layer_state", {
+      session_id = ctx.session_id, layer_id = args.layer_id, state = "normal", focus = true,
+    }))
+  end,
+}
+
+rex.action{
+  name = "tmux_minimize_restore",
+  title = "Minimize or Restore Floating Pane",
+  run = function(ctx)
+    local window = tmux_window(ctx)
+    local focused = ctx.block_id or window.focused_block_id
+    local hidden = {}
+    for _, layer in ipairs(window.layers or {}) do
+      if layer.kind == "floating" then
+        if layer.state == "minimized" then
+          hidden[#hidden + 1] = layer
+        else
+          for _, block in ipairs(layer.blocks or {}) do
+            if block.block_id == focused then
+              return assert(rex.call("session.set_layer_state", {
+                session_id = ctx.session_id, layer_id = layer.layer_id, state = "minimized",
+              }))
+            end
+          end
+        end
+      end
+    end
+    if #hidden == 0 then return end
+    if #hidden == 1 then
+      return assert(rex.invoke("tmux_restore_float", { layer_id = hidden[1].layer_id }))
+    end
+    local rows = {}
+    for index, layer in ipairs(hidden) do
+      local labels = {}
+      for _, block in ipairs(layer.blocks or {}) do
+        labels[#labels + 1] = (block.label or block.block_id):gsub("[%c]", " ")
+      end
+      rows[#rows + 1] = layer.layer_id .. "\t" .. index .. ": " .. table.concat(labels, " | ")
+    end
+    return tmux_popup(ctx, window, "Restore minimized pane", {
+      "/bin/bash", "-c", [=[
+set -e
+# Ignore global fzf customizations so this picker stays self-contained.
+if selected=$(printf '%s\n' "$2" | FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE=/dev/null \
+  fzf --no-multi --delimiter=$'\t' --with-nth=2.. --layout=reverse \
+    --prompt='Restore pane > ' --header='Enter: restore | Esc: cancel'); then
+  rex do -s "$1" tmux_restore_float layer_id="${selected%%$'\t'*}"
+else
+  status=$?
+  if [ "$status" -ne 1 ] && [ "$status" -ne 130 ]; then exit "$status"; fi
+fi
+]=], "rex-restore", ctx.session_id, table.concat(rows, "\n"),
+    })
+  end,
+}
+bind("m", "tmux_minimize_restore")
