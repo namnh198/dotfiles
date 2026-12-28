@@ -46,6 +46,11 @@ for _, d in ipairs({ "left", "down", "up", "right" }) do
 	bind(d, "pane.focus", { direction = d })
 end
 
+-- prefix + Shift+h/j/k/l: move (swap) the pane
+for key, d in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+	bind("shift+" .. key, "pane.move", { direction = d })
+end
+
 -- Sessions
 bind("s", "session.switch")
 bind("shift+4", "session.rename") -- $
@@ -65,7 +70,7 @@ rex.action({
 	name = "resize_repeat",
 	title = "Resize Pane (repeatable)",
 	args = { direction = "string" },
-	run = function(ctx, args)
+	run = function(_, args)
 		rex.client.queue("pane.resize", { direction = args.direction })
 		rex.client.queue("client.mode.enter", { name = "resize" })
 	end,
@@ -169,7 +174,11 @@ for key, d in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
 		if fg and passthrough[fg.name] then
 			return false
 		end
-		rex.client.queue("pane.focus", { direction = d })
+		-- rex.client.queue only works inside actions, so call the session API here
+		local _, err = rex.session.focus_direction({ direction = d })
+		if err then
+			error(err, 0)
+		end
 		return true
 	end)
 end
