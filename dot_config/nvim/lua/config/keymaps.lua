@@ -41,3 +41,13 @@ map("n", "<leader>cy", function()
     vim.notify("No diagnostics on current line", vim.log.levels.WARN)
   end
 end, { desc = "copy diagnostic to clipboard" })
+
+for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  map("n", "<C-" .. key .. ">", function()
+    local win = vim.fn.winnr()
+    vim.cmd.wincmd(key)
+    if vim.fn.winnr() == win then
+      vim.system({ "rex", "focus", dir })
+    end
+  end)
+end
